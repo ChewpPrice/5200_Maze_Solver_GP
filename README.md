@@ -5,8 +5,8 @@
 **Team Members:**
 - Ries Brady
 - Carson Ayers
-- [Member 3]
-- [Member 4]
+- Ashton Price
+- Christopher Elam
 
 **Programming Language:** Python
 
@@ -349,10 +349,10 @@ as the project grows.
 
 | Team Member | Responsibilities |
 |---|---|
-| Ries Brady | Maze representation, validation, and BFS |
-| Carson Ayers | DFS and direction-order experiment |
-| [Member 3] | A* and heuristic comparisons |
-| [Member 4] | Maze generation and benchmarking |
+| Ries Brady | 
+| Carson Ayers | 
+| Ashton Price |
+| Christopher Elam | 
 
 All team members will contribute to testing, reviewing results,
 writing the report, and preparing the presentation.
