@@ -1,52 +1,33 @@
+"""Perfect-style maze generation using iterative Recursive Backtracking."""
 import random
+from .maze import Maze
+from .random_gen import get_start_and_goal
 
-from maze.random_gen import get_start_and_goal
 
-
-def generate_structured_maze(rows, cols, seed=None):
+def generate_structured_maze(rows: int, cols: int, seed: int | None = None) -> Maze:
     if rows < 5 or cols < 5:
         raise ValueError("Maze must be at least 5 x 5.")
-
     rng = random.Random(seed)
-    maze = [[1 for _ in range(cols)] for _ in range(rows)]
+    grid = [[1 for _ in range(cols)] for _ in range(rows)]
     start, goal = get_start_and_goal(rows, cols)
-
-    maze[start[0]][start[1]] = 0
+    grid[start[0]][start[1]] = 0
     stack = [start]
-
-    directions = [
-        (-2, 0),  # Up
-        (2, 0),   # Down
-        (0, -2),  # Left
-        (0, 2),   # Right
-    ]
-
+    directions = [(-2, 0), (2, 0), (0, -2), (0, 2)]
     while stack:
-        current_row, current_col = stack[-1]
-        neighbors = []
-
-        for row_step, col_step in directions:
-            next_row = current_row + row_step
-            next_col = current_col + col_step
-
-            if (
-                1 <= next_row < rows - 1
-                and 1 <= next_col < cols - 1
-                and maze[next_row][next_col] == 1
-            ):
-                neighbors.append((next_row, next_col, row_step, col_step))
-
-        if not neighbors:
+        r, c = stack[-1]
+        candidates = []
+        for dr, dc in directions:
+            nr, nc = r + dr, c + dc
+            if 1 <= nr < rows - 1 and 1 <= nc < cols - 1 and grid[nr][nc] == 1:
+                candidates.append((nr, nc, dr, dc))
+        if not candidates:
             stack.pop()
             continue
-
-        next_row, next_col, row_step, col_step = rng.choice(neighbors)
-
-        wall_row = current_row + row_step // 2
-        wall_col = current_col + col_step // 2
-
-        maze[wall_row][wall_col] = 0
-        maze[next_row][next_col] = 0
-        stack.append((next_row, next_col))
-
-    return maze, start, goal
+        nr, nc, dr, dc = rng.choice(candidates)
+        grid[r + dr // 2][c + dc // 2] = 0
+        grid[nr][nc] = 0
+        stack.append((nr, nc))
+    # The selected odd-index goal is part of the carved region.
+    if grid[goal[0]][goal[1]] == 1:
+        raise RuntimeError("Structured generator did not carve the selected goal.")
+    return Maze(grid, start, goal)

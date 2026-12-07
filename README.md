@@ -418,3 +418,117 @@ The experiments will help determine:
 
 The final goal is to connect practical benchmark results
 with the theoretical properties of each search algorithm.
+
+
+# 15. Current Implementation and Running the Project
+
+The current implementation is organized into these modules:
+
+```text
+5200_Maze_Solver_GP/
+├── maze_solver.py
+├── algorithms/       # BFS, DFS, A*, shared result structure
+├── maze/             # Maze model and both generators
+├── benchmarks/       # CSV experiment runner and graph generation
+├── testing/          # Correctness and adversarial tests
+├── visualizer/       # Optional Pygame interface
+├── scripts/          # Bash launch/install helpers
+└── results/          # Generated CSV data and graphs
+```
+
+## Python and optional dependencies
+
+- Python 3.10 or newer is required.
+- Maze generation, text solving, unit tests, and CSV benchmarks use only the Python standard library.
+- The graphical visualizer optionally requires Pygame 2.5 or newer. Install it with `python -m pip install "pygame>=2.5.0"`, or run `bash scripts/install_visualizer.sh`.
+- Benchmark graph generation optionally requires Matplotlib: `python -m pip install matplotlib`.
+
+## Text mode and graphical mode
+
+Text mode remains the default and does not import Pygame:
+
+```bash
+python maze_solver.py
+python maze_solver.py --type structured --rows 25 --cols 25 --seed 42 --algorithm all --show-maze
+```
+
+Launch the graphical interface with:
+
+```bash
+python maze_solver.py --visual
+```
+
+The visualizer uses the same BFS, DFS, and A* search functions as text mode. The algorithms accept an optional `on_event(kind, coordinate)` callback; with no callback, their ordinary search behavior and path-returning wrappers are unchanged. Pygame is imported only after `--visual` is selected.
+
+Keyboard controls:
+
+- `1`: BFS; `2`: DFS; `3`: A*
+- `H`: cycle A* heuristic (Manhattan, Euclidean, zero)
+- `Space`: pause or resume animation playback
+- `Up` / `Down`: increase or decrease playback speed
+- `R`: restart the current search
+- `N`: generate a new random maze
+- `Esc`: exit
+
+The visualizer starts with the selected CLI algorithm; if `--algorithm all` is selected, it starts with BFS. The displayed search time includes callback and event-queue overhead, so use `benchmarks/run_bench.py` for performance comparisons. Event buffering is bounded, and playback pause applies backpressure to the search worker. Modest maze sizes (roughly 25–100 cells per side) are recommended for smooth drawing.
+
+## Tests and experiments
+
+Run all tests from the project root:
+
+```bash
+python -m unittest discover -s testing -p "*test*.py" -v
+```
+
+Run the benchmark suites from the project root. The default dimension set is 25, 50, 100, 250, and 500 cells per side. The 1,000 × 1,000 dimension is available but excluded by default because it can take substantially longer and use considerably more memory.
+
+```bash
+# Original experiment: random obstacle mazes at all four required densities
+python -m benchmarks.run_bench --suite original
+
+# Structured experiment: Recursive Backtracking mazes at the same dimensions
+python -m benchmarks.run_bench --suite structured
+
+# Both experiment families
+python -m benchmarks.run_bench --suite all
+
+# Both experiment families, including the optional 1,000 × 1,000 dimension
+python -m benchmarks.run_bench --suite all --include-1000
+
+# Quick development run using only 25 × 25 mazes
+python -m benchmarks.run_bench --suite all --sizes 25
+
+# Generate graphs from the resulting CSV (Matplotlib required only for this step)
+python -m benchmarks.graphs --input results/maze_experiments.csv
+```
+
+`--suite original` runs the original random-maze experiment using densities 10%, 25%, 40%, and 50%. `--suite structured` runs only Recursive Backtracking mazes; density is measured and reported but is not a generation parameter. `--suite all` runs both. All three suites use the same five seeds (42, 100, 200, 300, and 400) and the same standard dimensions. Add `--include-1000` to append 1,000 × 1,000 to whichever suite is selected. Use `--sizes` to override the dimension list for a smaller or custom run.
+
+The benchmark runner generates each maze once and supplies that same maze instance to BFS, both DFS neighbor orders, and A* with Manhattan, Euclidean, and zero heuristics. Maze generation is excluded from search timing. `tracemalloc` reports peak Python allocations, not total process or operating-system memory. Each run overwrites the selected output CSV, so use a different `--output` path when you want to retain separate suite results.
+
+## Graphical Visualizer: Maze Type and Dimension Controls
+
+Launch the visualizer with a selected maze type and dimensions:
+
+```bash
+python maze_solver.py --visual --type structured --rows 100 --cols 100 --seed 42
+python maze_solver.py --visual --type random --rows 100 --cols 100 --density 0.40
+```
+
+The visualizer also supports changing these settings while it is open:
+
+| Key | Action |
+|---|---|
+| `T` | Toggle between random and structured maze generation |
+| `[` / `]` | Select the previous / next standard dimension |
+| `-` / `=` | Decrease / increase random-maze wall density (10%, 25%, 40%, 50%) |
+| `N` | Generate another maze using the currently selected type, dimensions, and density |
+| `R` | Reset the current search |
+
+The standard dimension choices are 25×25, 50×50, 100×100, 250×250, and 500×500. The 1000×1000 option is intentionally hidden from dimension cycling by default. Enable it with:
+
+```bash
+python maze_solver.py --visual --include-1000
+```
+
+The `--include-1000` flag adds 1000×1000 to the visualizer's dimension choices. Large grids can be substantially slower to render and search. Structured mazes do not use a requested wall density; their density is determined by Recursive Backtracking. The density controls affect random mazes only.
