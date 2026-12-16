@@ -11,6 +11,36 @@
 **Programming Language:** Python
 
 ---
+# Running The Program
+Commands shown below should be within the 5200_Maze_Solver_GP/ root
+
+**Python 3.10+** (Core solvers, unit tests, and benchmarks use the Python standard library only.)
+**Optional packages** (required only for the interactive visualizer and chart generation):
+Within bash run -> pip install pygame matplotlib
+Setup is to clone the maze solver to your local machine
+
+Quick launch: bash run.sh or ./run.sh
+If it mentions not recognized dependencies, run install_visualizer.sh
+
+For main solver and visualizations: *python main.py --help*
+For benchmarking suites: *python -m benchmarks.run_bench --help*
+
+# Benchmarking and the suites
+
+--- bash ---
+# Random obstacle grids (10%, 25%, 40%, 50% wall density)
+python -m benchmarks.run_bench --suite original
+
+# Structured perfect mazes (Recursive Backtracking)
+python -m benchmarks.run_bench --suite structured
+
+# Combined suite (all 750 runs)
+python -m benchmarks.run_bench --suite all
+
+# Optional: include 1000x1000 scaling runs
+python -m benchmarks.run_bench --suite all --include-1000
+
+---
 
 # 1. Project Overview
 
